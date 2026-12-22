@@ -261,3 +261,72 @@ test("[17] 卡片元素还没建好时安静返回 null", () => {
         videoProfileCard.el = savedEl;
     }
 });
+
+/* ---------------- 稍后再看页面与弹窗 ---------------- */
+
+test("[18] 从稍后再看列表页卡片链接提取 bvid", () => {
+    const anchor = makeEl("A", {
+        getAttribute: (name) => (name === "href" ? "//www.bilibili.com/list/watchlater/?bvid=BV1xx411c7mD&oid=123456&spm_id_from=333.881.0.0" : null),
+    });
+    const card = makeEl("DIV", {
+        classList: { contains: (cls) => cls === "video-card", add() {}, remove() {} },
+        querySelector: (selector) => (String(selector).indexOf("bvid=BV") !== -1 ? anchor : null),
+    });
+
+    assert.equal(getVideoId(card), "BV1xx411c7mD");
+});
+
+test("[19] 支持 oid 在前的稍后再看链接与旧版 medialist 链接", () => {
+    const headerAnchor = makeEl("A", {
+        matches: (selector) => String(selector).indexOf("bvid=BV") !== -1,
+        getAttribute: () => "//www.bilibili.com/list/watchlater?oid=123456&bvid=BV1Ab4y1z7Qx",
+    });
+    assert.equal(getVideoId(headerAnchor), "BV1Ab4y1z7Qx");
+
+    const legacyAnchor = makeEl("A", {
+        matches: (selector) => String(selector).indexOf("/medialist/play/watchlater/BV") !== -1,
+        getAttribute: () => "https://www.bilibili.com/medialist/play/watchlater/BV1yy411c7mE?business=space",
+    });
+    assert.equal(getVideoId(legacyAnchor), "BV1yy411c7mE");
+});
+
+test("[20] getVideoFromLink 不会误匹配非 bvid 参数名", () => {
+    assert.equal(getVideoFromLink("https://www.bilibili.com/list/watchlater?mybvid=BV1xx411c7mD"), null);
+    assert.equal(getVideoFromLink("https://www.bilibili.com/list/watchlater?oid=123"), null);
+});
+
+test("[21] getTarget 能认出顶部导航栏稍后再看/收藏弹窗卡片", () => {
+    const favCard = makeEl("A", {
+        classList: { contains: (cls) => cls === "header-fav-card", add() {}, remove() {} },
+    });
+    const child = makeEl("SPAN", { parentNode: favCard });
+
+    assert.equal(getTarget(favCard), favCard);
+    assert.equal(getTarget(child), favCard);
+});
+
+test("[22] 在稍后再看播放页时点击时间戳直接 seek 当前播放器", () => {
+    const player = { currentTime: 0, played: false, play() { player.played = true; } };
+    const savedLocation = global.location;
+    const savedQuery = document.querySelector;
+    const savedScroll = window.scrollTo;
+    let scrolled = 0;
+
+    try {
+        global.location = { pathname: "/list/watchlater", search: "?bvid=BV1xx411c7mD&oid=123" };
+        document.querySelector = (selector) => (selector === "video" ? player : null);
+        window.scrollTo = () => { scrolled++; };
+
+        videoProfileCard.videoId = "BV1xx411c7mD";
+        videoProfileCard.jumpTo(120);
+
+        assert.equal(player.currentTime, 120, "稍后再看播放页也应该直接 seek 播放器");
+        assert.equal(player.played, true);
+        assert.equal(scrolled, 1, "跳转后要把播放器滚回视野");
+    } finally {
+        global.location = savedLocation;
+        document.querySelector = savedQuery;
+        window.scrollTo = savedScroll;
+        if (savedLocation === undefined) delete global.location;
+    }
+});

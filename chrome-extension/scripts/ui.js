@@ -359,8 +359,12 @@ function currentPageBvid() {
     if (typeof location === "undefined" || !location) {
         return "";
     }
-    const match = String(location.pathname || "").match(/\/video\/(BV[0-9A-Za-z]+)/);
-    return match ? match[1] : "";
+    const pathMatch = String(location.pathname || "").match(/\/video\/(BV[0-9A-Za-z]+)/);
+    if (pathMatch) {
+        return pathMatch[1];
+    }
+    const queryMatch = String(location.search || "").match(/[?&]bvid=(BV[0-9A-Za-z]+)/);
+    return queryMatch ? queryMatch[1] : "";
 }
 
 /*
