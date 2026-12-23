@@ -23,13 +23,16 @@ chrome.storage.sync.get(biliInsightOptions, function (items) {
     biliInsightOptions = items;
 });
 
-const VIDEO_LINK_SELECTOR = 'a[href*="/video/BV"]';
+const VIDEO_LINK_SELECTOR = 'a[href*="/video/BV"], a[href*="bvid=BV"], a[href*="/medialist/play/watchlater/BV"]';
 
 function getVideoFromLink(url) {
     if (!url) {
         return null;
     }
-    const match = String(url).match(/\/video\/(BV[0-9A-Za-z]+)/);
+    const text = String(url);
+    const match = text.match(/\/video\/(BV[0-9A-Za-z]+)/)
+        || text.match(/[?&]bvid=(BV[0-9A-Za-z]+)/)
+        || text.match(/\/medialist\/play\/watchlater\/(BV[0-9A-Za-z]+)/);
     return match ? match[1] : null;
 }
 
@@ -84,6 +87,10 @@ function getTarget(target) {
             }
             //推荐
             if (videoLink.tagName == "DIV" && videoLink.classList.contains("card-box")) {
+                return videoLink;
+            }
+            //顶部导航栏收藏/稍后再看弹窗
+            if (videoLink.tagName == "A" && videoLink.classList.contains("header-fav-card")) {
                 return videoLink;
             }
         }
