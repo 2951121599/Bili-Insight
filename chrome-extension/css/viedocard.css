@@ -3,7 +3,8 @@
     box-shadow: 0 0 2px rgba(0, 0, 0, .3);
     border-radius: 8px;
     position: absolute;
-    z-index: 1002;
+    /* B 站顶栏 .bili-header__bar 本身就是 1002，子页弹窗/吸顶态可能更高，需明确盖过它们 */
+    z-index: 100000;
     width: 425px;
     line-height: 1.6;
     overflow: hidden;

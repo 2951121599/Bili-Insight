@@ -330,3 +330,36 @@ test("[22] 在稍后再看播放页时点击时间戳直接 seek 当前播放器
         if (savedLocation === undefined) delete global.location;
     }
 });
+
+test("[23] VIDEO_LINK_SELECTOR 严格要求 ?bvid= 或 &bvid=，不会被前方的伪参数截胡", () => {
+    const fakeAnchor = makeEl("A", {
+        getAttribute: (name) => (name === "href" ? "https://www.bilibili.com/list/watchlater?mybvid=BV1fake111111" : null),
+    });
+    const realAnchor = makeEl("A", {
+        getAttribute: (name) => (name === "href" ? "//www.bilibili.com/list/watchlater?oid=123&bvid=BV1real222222" : null),
+    });
+    const anchors = [fakeAnchor, realAnchor];
+    // 按真实浏览器 CSS 属性子串选择器语义匹配，确保不会命中 mybvid=
+    const matchesHrefSelector = (anchor, selector) => {
+        const href = anchor.getAttribute("href") || "";
+        return String(selector).split(",").some((part) => {
+            const m = part.trim().match(/^a\[href\*="([^"]+)"\]$/);
+            return !!(m && href.indexOf(m[1]) !== -1);
+        });
+    };
+    const card = makeEl("DIV", {
+        classList: { contains: (cls) => cls === "video-card", add() {}, remove() {} },
+        querySelector: (selector) => anchors.find((a) => matchesHrefSelector(a, selector)) || null,
+    });
+
+    assert.equal(getVideoId(card), "BV1real222222");
+});
+
+test("[24] 预览卡片 z-index 高于 B 站顶栏与弹窗层，避免被遮挡", () => {
+    const css = fs.readFileSync(path.join(EXT, "css", "viedocard.css"), "utf8");
+    const block = css.match(/#biliinsight-video-card\s*\{([\s\S]*?)\}/);
+    assert.ok(block, "找不到 #biliinsight-video-card 样式规则");
+    const zMatch = block[1].match(/z-index\s*:\s*(\d+)/);
+    assert.ok(zMatch, "#biliinsight-video-card 缺少 z-index");
+    assert.ok(Number(zMatch[1]) >= 20000, `z-index=${zMatch[1]} 太低，可能被 B 站顶栏或弹窗遮挡`);
+});

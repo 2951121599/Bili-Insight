@@ -23,7 +23,7 @@ chrome.storage.sync.get(biliInsightOptions, function (items) {
     biliInsightOptions = items;
 });
 
-const VIDEO_LINK_SELECTOR = 'a[href*="/video/BV"], a[href*="bvid=BV"], a[href*="/medialist/play/watchlater/BV"]';
+const VIDEO_LINK_SELECTOR = 'a[href*="/video/BV"], a[href*="?bvid=BV"], a[href*="&bvid=BV"], a[href*="/medialist/play/watchlater/BV"]';
 
 function getVideoFromLink(url) {
     if (!url) {
