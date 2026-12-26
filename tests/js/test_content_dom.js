@@ -58,9 +58,13 @@ global.MutationObserver = class {
     observe() {}
     disconnect() {}
 };
+const storageChangeListeners = [];
 global.chrome = {
     runtime: { lastError: null, sendMessage() {} },
-    storage: { sync: { get(defaults, cb) { cb(Object.assign({}, defaults)); } } },
+    storage: {
+        sync: { get(defaults, cb) { cb(Object.assign({}, defaults)); } },
+        onChanged: { addListener(fn) { storageChangeListeners.push(fn); } },
+    },
 };
 
 try {
@@ -362,4 +366,69 @@ test("[24] 预览卡片 z-index 高于 B 站顶栏与弹窗层，避免被遮挡
     const zMatch = block[1].match(/z-index\s*:\s*(\d+)/);
     assert.ok(zMatch, "#biliinsight-video-card 缺少 z-index");
     assert.ok(Number(zMatch[1]) >= 20000, `z-index=${zMatch[1]} 太低，可能被 B 站顶栏或弹窗遮挡`);
+});
+
+/* ---------------- 悬停触发延迟 ---------------- */
+
+test("[25] normalizeHoverDelay 正确处理默认值、0 值、小数与越界值", () => {
+    assert.equal(normalizeHoverDelay(undefined), 600);
+    assert.equal(normalizeHoverDelay(null), 600);
+    assert.equal(normalizeHoverDelay(""), 600);
+    assert.equal(normalizeHoverDelay("not-a-number"), 600);
+    assert.equal(normalizeHoverDelay(0), 0);
+    assert.equal(normalizeHoverDelay("0"), 0);
+    assert.equal(normalizeHoverDelay(-100), 0);
+    assert.equal(normalizeHoverDelay(8000), 5000);
+    assert.equal(normalizeHoverDelay(350.6), 351);
+});
+
+test("[26] showProfileDebounce 按配置的 hoverDelay 延迟触发", () => {
+    const savedSetTimeout = global.setTimeout;
+    const savedClearTimeout = global.clearTimeout;
+    const savedHoverDelay = biliInsightOptions.hoverDelay;
+    const delays = [];
+
+    try {
+        global.setTimeout = (fn, ms) => {
+            delays.push(ms);
+            return delays.length;
+        };
+        global.clearTimeout = () => {};
+
+        const target = makeEl("DIV");
+        biliInsightOptions.hoverDelay = 600;
+        showProfileDebounce({ target, pageX: 10, pageY: 20 });
+
+        biliInsightOptions.hoverDelay = 1200;
+        showProfileDebounce({ target, pageX: 10, pageY: 20 });
+
+        biliInsightOptions.hoverDelay = 0;
+        showProfileDebounce({ target, pageX: 10, pageY: 20 });
+
+        assert.deepEqual(delays, [600, 1200, 0]);
+    } finally {
+        global.setTimeout = savedSetTimeout;
+        global.clearTimeout = savedClearTimeout;
+        biliInsightOptions.hoverDelay = savedHoverDelay;
+    }
+});
+
+test("[27] storage.onChanged 修改 sync 配置后立即更新 hoverDelay", () => {
+    const savedHoverDelay = biliInsightOptions.hoverDelay;
+    try {
+        biliInsightOptions.hoverDelay = 600;
+        assert.ok(storageChangeListeners.length >= 1, "应该监听 chrome.storage.onChanged");
+
+        for (const fn of storageChangeListeners) {
+            fn({ hoverDelay: { newValue: 2000 } }, "local");
+        }
+        assert.equal(biliInsightOptions.hoverDelay, 600, "非 sync 存储域不应生效");
+
+        for (const fn of storageChangeListeners) {
+            fn({ hoverDelay: { newValue: 1500 } }, "sync");
+        }
+        assert.equal(biliInsightOptions.hoverDelay, 1500);
+    } finally {
+        biliInsightOptions.hoverDelay = savedHoverDelay;
+    }
 });
