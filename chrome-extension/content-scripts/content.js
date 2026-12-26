@@ -13,15 +13,47 @@ function isInsideCard(node) {
     return !!(el && node && typeof el.contains === "function" && el.contains(node));
 }
 
+const DEFAULT_HOVER_DELAY = 600;
+const MIN_HOVER_DELAY = 0;
+const MAX_HOVER_DELAY = 5000;
+
+function normalizeHoverDelay(value) {
+    if (value === "" || value === null || value === undefined) {
+        return DEFAULT_HOVER_DELAY;
+    }
+    const ms = Number(value);
+    if (!Number.isFinite(ms)) {
+        return DEFAULT_HOVER_DELAY;
+    }
+    return Math.min(MAX_HOVER_DELAY, Math.max(MIN_HOVER_DELAY, Math.round(ms)));
+}
+
 // 词云默认关掉：判断「值不值得看」用不上它，却会占掉卡片首屏
 biliInsightOptions = {
     enableWordCloud: false,
-    minSize: 5
+    minSize: 5,
+    hoverDelay: DEFAULT_HOVER_DELAY
 }
 
 chrome.storage.sync.get(biliInsightOptions, function (items) {
-    biliInsightOptions = items;
+    biliInsightOptions = Object.assign({}, biliInsightOptions, items, {
+        hoverDelay: normalizeHoverDelay(items && items.hoverDelay)
+    });
 });
+
+if (chrome.storage && chrome.storage.onChanged && typeof chrome.storage.onChanged.addListener === "function") {
+    chrome.storage.onChanged.addListener(function (changes, areaName) {
+        if (areaName !== "sync" || !changes) {
+            return;
+        }
+        if (changes.enableWordCloud) {
+            biliInsightOptions.enableWordCloud = !!changes.enableWordCloud.newValue;
+        }
+        if (changes.hoverDelay) {
+            biliInsightOptions.hoverDelay = normalizeHoverDelay(changes.hoverDelay.newValue);
+        }
+    });
+}
 
 const VIDEO_LINK_SELECTOR = 'a[href*="/video/BV"], a[href*="?bvid=BV"], a[href*="&bvid=BV"], a[href*="/medialist/play/watchlater/BV"]';
 
@@ -157,5 +189,5 @@ function showProfileDebounce(event) {
     hoverTimer = setTimeout(() => {
         hoverTimer = null;
         showProfile({ target: target, pageX: pageX, pageY: pageY });
-    }, 200);
+    }, normalizeHoverDelay(biliInsightOptions.hoverDelay));
 }

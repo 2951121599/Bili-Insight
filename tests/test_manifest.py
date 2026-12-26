@@ -121,7 +121,7 @@ def test_popup_is_wired():
     script = (EXT / "popup" / "popup.js").read_text(encoding="utf-8")
 
     assert "popup.js" in html
-    for field in ("api-key", "api-base", "api-model"):
+    for field in ("api-key", "api-base", "api-model", "hover-delay"):
         assert f'id="{field}"' in html, f"设置页缺 {field} 输入框"
     assert "deepseek-flash" in script, "默认模型不是 deepseek-flash"
     assert "chrome.permissions.request" in script, "自定义域名没有走可选权限申请"
