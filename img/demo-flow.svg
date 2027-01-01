@@ -1,0 +1,394 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" aria-label="Bili Insight 悬停预览与时间戳跳转动态演示">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4f7fb"/>
+      <stop offset="100%" stop-color="#e9eff7"/>
+    </linearGradient>
+    <linearGradient id="thumb1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2027"/>
+      <stop offset="55%" stop-color="#1b3a4b"/>
+      <stop offset="100%" stop-color="#006d9c"/>
+    </linearGradient>
+    <linearGradient id="thumb2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b2d42"/>
+      <stop offset="100%" stop-color="#5c4d7d"/>
+    </linearGradient>
+    <linearGradient id="thumb3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1f4037"/>
+      <stop offset="100%" stop-color="#4e8c76"/>
+    </linearGradient>
+    <linearGradient id="shimmerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#eef1f5"/>
+      <stop offset="50%" stop-color="#dfe5ee"/>
+      <stop offset="100%" stop-color="#eef1f5"/>
+    </linearGradient>
+    <filter id="winShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#18191c" flood-opacity="0.10"/>
+    </filter>
+    <filter id="cardShadow" x="-10%" y="-8%" width="120%" height="122%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#18191c" flood-opacity="0.18"/>
+    </filter>
+    <filter id="toastShadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#00a1d6" flood-opacity="0.22"/>
+    </filter>
+    <filter id="cursorShadow" x="-30%" y="-30%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+    <clipPath id="winClip">
+      <rect x="24" y="20" width="912" height="440" rx="14"/>
+    </clipPath>
+    <clipPath id="thumb1Clip">
+      <rect x="52" y="128" width="268" height="152" rx="8"/>
+    </clipPath>
+    <clipPath id="thumb2Clip">
+      <rect x="346" y="128" width="268" height="152" rx="8"/>
+    </clipPath>
+    <clipPath id="thumb3Clip">
+      <rect x="640" y="128" width="268" height="152" rx="8"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    }
+
+    /* 10s 主循环时间轴：
+       0%  - 12% : 光标滑入视频卡片 1
+       12% - 22% : 600ms 悬停延迟环填充
+       22% - 31% : 悬浮卡弹出，先亮互动数据 + 加载骨架
+       31% - 58% : AI 结论 / 要点时间戳 / 四维信号丝滑显现
+       58% - 70% : 光标移入卡片并停在 08:20 时间戳上高亮
+       70% - 75% : 点击水波纹
+       74% - 92% : 底部跳转进度条提示浮现并推进到 08:20
+       92% - 100%: 淡出复位
+    */
+
+    @keyframes cursorMove {
+      0%, 4%   { transform: translate(115px, 388px); opacity: 0; }
+      7%       { transform: translate(115px, 388px); opacity: 1; }
+      14%, 55% { transform: translate(212px, 212px); opacity: 1; }
+      66%, 84% { transform: translate(362px, 231px); opacity: 1; }
+      92%      { transform: translate(362px, 231px); opacity: 0; }
+      100%     { transform: translate(115px, 388px); opacity: 0; }
+    }
+
+    @keyframes card1Ring {
+      0%, 12%  { opacity: 0; }
+      14%, 90% { opacity: 1; }
+      94%, 100%{ opacity: 0; }
+    }
+
+    @keyframes delayPill {
+      0%, 12%  { opacity: 0; transform: translateY(4px); }
+      14%, 21% { opacity: 1; transform: translateY(0); }
+      24%, 100%{ opacity: 0; transform: translateY(-3px); }
+    }
+
+    @keyframes delayArc {
+      0%, 13%  { stroke-dashoffset: 44; }
+      22%, 100%{ stroke-dashoffset: 0; }
+    }
+
+    @keyframes insightCard {
+      0%, 21%  { opacity: 0; transform: translateY(8px) scale(0.97); }
+      25%, 90% { opacity: 1; transform: translateY(0) scale(1); }
+      95%, 100%{ opacity: 0; transform: translateY(4px) scale(0.98); }
+    }
+
+    @keyframes skeletonFade {
+      0%, 21%  { opacity: 0; }
+      24%, 30% { opacity: 1; }
+      34%, 100%{ opacity: 0; }
+    }
+
+    @keyframes verdictFade {
+      0%, 31%  { opacity: 0; transform: translateY(4px); }
+      36%, 90% { opacity: 1; transform: translateY(0); }
+      95%, 100%{ opacity: 0; transform: translateY(0); }
+    }
+
+    @keyframes timeChipBg {
+      0%, 64%  { fill: #e6f6fc; }
+      67%, 88% { fill: #00a1d6; }
+      93%, 100%{ fill: #e6f6fc; }
+    }
+
+    @keyframes timeChipText {
+      0%, 64%  { fill: #00a1d6; }
+      67%, 88% { fill: #ffffff; }
+      93%, 100%{ fill: #00a1d6; }
+    }
+
+    @keyframes clickRipple {
+      0%, 69%  { opacity: 0; transform: scale(0.3); }
+      71%      { opacity: 0.75; transform: scale(0.9); }
+      76%, 100%{ opacity: 0; transform: scale(2.1); }
+    }
+
+    @keyframes seekToast {
+      0%, 72%  { opacity: 0; transform: translateY(10px); }
+      76%, 90% { opacity: 1; transform: translateY(0); }
+      95%, 100%{ opacity: 0; transform: translateY(6px); }
+    }
+
+    @keyframes seekBarFill {
+      0%, 74%  { width: 28px; }
+      80%, 92% { width: 112px; }
+      100%     { width: 28px; }
+    }
+
+    @keyframes extBadgePulse {
+      0%, 22%  { opacity: 0.85; }
+      26%, 35% { opacity: 1; }
+      100%     { opacity: 0.85; }
+    }
+
+    .anim-cursor   { animation: cursorMove 10s ease-in-out infinite; }
+    .anim-ring     { animation: card1Ring 10s ease-in-out infinite; }
+    .anim-delay    { animation: delayPill 10s ease-in-out infinite; }
+    .anim-arc      { animation: delayArc 10s linear infinite; }
+    .anim-card     { animation: insightCard 10s cubic-bezier(0.22, 1, 0.36, 1) infinite; transform-origin: 530px 160px; }
+    .anim-skel     { animation: skeletonFade 10s ease-in-out infinite; }
+    .anim-verdict  { animation: verdictFade 10s ease-out infinite; }
+    .anim-chip-bg  { animation: timeChipBg 10s ease-in-out infinite; }
+    .anim-chip-txt { animation: timeChipText 10s ease-in-out infinite; }
+    .anim-ripple   { animation: clickRipple 10s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-toast    { animation: seekToast 10s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .anim-seekbar  { animation: seekBarFill 10s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .anim-ext      { animation: extBadgePulse 10s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-cursor, .anim-ring, .anim-delay, .anim-arc, .anim-card,
+      .anim-skel, .anim-verdict, .anim-chip-bg, .anim-chip-txt,
+      .anim-ripple, .anim-toast, .anim-seekbar, .anim-ext {
+        animation: none !important;
+      }
+      .anim-skel, .anim-delay, .anim-ripple { opacity: 0 !important; }
+      .anim-card, .anim-verdict, .anim-ring, .anim-toast { opacity: 1 !important; transform: none !important; }
+      .anim-cursor { transform: translate(362px, 231px) !important; opacity: 1 !important; }
+      .anim-chip-bg { fill: #00a1d6 !important; }
+      .anim-chip-txt { fill: #ffffff !important; }
+      .anim-seekbar { width: 112px !important; }
+    }
+  </style>
+
+  <!-- 外层画布背景 -->
+  <rect x="0" y="0" width="960" height="480" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- 浏览器窗口主体 -->
+  <g filter="url(#winShadow)">
+    <rect x="24" y="20" width="912" height="440" rx="14" fill="#ffffff" stroke="#e2e7ef" stroke-width="1"/>
+  </g>
+
+  <g clip-path="url(#winClip)">
+    <!-- 浏览器顶栏 -->
+    <rect x="24" y="20" width="912" height="40" fill="#f7f8fa"/>
+    <line x1="24" y1="60" x2="936" y2="60" stroke="#e7eaef" stroke-width="1"/>
+    <circle cx="48" cy="40" r="5.5" fill="#ff5f57"/>
+    <circle cx="66" cy="40" r="5.5" fill="#febc2e"/>
+    <circle cx="84" cy="40" r="5.5" fill="#28c840"/>
+
+    <!-- 地址栏 -->
+    <rect x="230" y="28" width="460" height="24" rx="12" fill="#ffffff" stroke="#e3e6ec" stroke-width="1"/>
+    <text x="460" y="44" text-anchor="middle" font-size="11.5" fill="#61666d">https://www.bilibili.com</text>
+
+    <!-- 右上角 Bili Insight 扩展图标 -->
+    <g class="anim-ext">
+      <rect x="888" y="29" width="28" height="22" rx="6" fill="#fff0f6" stroke="#fb7299" stroke-width="1.4"/>
+      <text x="902" y="44" text-anchor="middle" font-size="10.5" font-weight="700" fill="#00a1d6">BI</text>
+      <circle cx="914" cy="31" r="3.5" fill="#00b578"/>
+    </g>
+
+    <!-- B站页面导航条 -->
+    <rect x="24" y="60" width="912" height="48" fill="#ffffff"/>
+    <line x1="24" y1="108" x2="936" y2="108" stroke="#f1f2f3" stroke-width="1"/>
+    <text x="52" y="89" font-size="15" font-weight="700" fill="#00a1d6">bilibili</text>
+    <text x="122" y="89" font-size="12.5" font-weight="600" fill="#18191c">首页</text>
+    <text x="166" y="89" font-size="12.5" fill="#61666d">动态</text>
+    <text x="210" y="89" font-size="12.5" fill="#61666d">稍后再看</text>
+    <text x="278" y="89" font-size="12.5" fill="#61666d">收藏</text>
+    <rect x="650" y="72" width="210" height="24" rx="12" fill="#f4f5f7"/>
+    <text x="668" y="88" font-size="11" fill="#9499a0">搜索 B 站视频...</text>
+    <circle cx="894" cy="84" r="12" fill="#e5eef7"/>
+    <text x="894" y="88" text-anchor="middle" font-size="10" font-weight="600" fill="#00a1d6">UP</text>
+
+    <!-- ================= 视频卡片 1（目标悬停卡片） ================= -->
+    <g>
+      <g clip-path="url(#thumb1Clip)">
+        <rect x="52" y="128" width="268" height="152" fill="url(#thumb1)"/>
+        <!-- 简洁科技感矢量封面 -->
+        <circle cx="116" cy="186" r="36" fill="#00a1d6" fill-opacity="0.18"/>
+        <circle cx="250" cy="172" r="52" fill="#00b578" fill-opacity="0.14"/>
+        <line x1="94" y1="186" x2="152" y2="168" stroke="#56ccf2" stroke-width="1.5" stroke-opacity="0.55"/>
+        <line x1="152" y1="168" x2="212" y2="196" stroke="#56ccf2" stroke-width="1.5" stroke-opacity="0.55"/>
+        <line x1="152" y1="168" x2="242" y2="158" stroke="#6ee7b7" stroke-width="1.5" stroke-opacity="0.5"/>
+        <circle cx="94" cy="186" r="5" fill="#56ccf2"/>
+        <circle cx="152" cy="168" r="6" fill="#ffffff"/>
+        <circle cx="212" cy="196" r="5" fill="#56ccf2"/>
+        <circle cx="242" cy="158" r="4.5" fill="#6ee7b7"/>
+        <text x="70" y="226" font-size="17" font-weight="700" fill="#ffffff">Agent 上下文工程</text>
+        <text x="70" y="246" font-size="11.5" fill="#bae6fd">三层记忆架构 · 实测对比</text>
+        <!-- 底部渐变蒙层与播放量/时长 -->
+        <rect x="52" y="252" width="268" height="28" fill="#000000" fill-opacity="0.38"/>
+        <text x="64" y="270" font-size="11" fill="#ffffff">▶ 18.6万   弹幕 1240</text>
+        <text x="308" y="270" text-anchor="end" font-size="11" fill="#ffffff">28:46</text>
+      </g>
+
+      <!-- 悬停态蓝框 -->
+      <rect class="anim-ring" x="50" y="126" width="272" height="156" rx="10" fill="none" stroke="#00a1d6" stroke-width="2.2"/>
+
+      <text x="54" y="302" font-size="13.5" font-weight="600" fill="#18191c">30分钟彻底搞懂 Agent 上下文工程与</text>
+      <text x="54" y="321" font-size="13.5" font-weight="600" fill="#18191c">记忆架构，避开长对话衰减坑</text>
+      <text x="54" y="342" font-size="11.5" fill="#9499a0">UP 架构实验室 · 3天前</text>
+    </g>
+
+    <!-- ================= 视频卡片 2（背景衬托） ================= -->
+    <g opacity="0.88">
+      <g clip-path="url(#thumb2Clip)">
+        <rect x="346" y="128" width="268" height="152" fill="url(#thumb2)"/>
+        <rect x="372" y="156" width="84" height="14" rx="4" fill="#ffffff" fill-opacity="0.16"/>
+        <rect x="372" y="178" width="142" height="14" rx="4" fill="#ffffff" fill-opacity="0.12"/>
+        <rect x="372" y="200" width="110" height="14" rx="4" fill="#ff9500" fill-opacity="0.28"/>
+        <rect x="346" y="252" width="268" height="28" fill="#000000" fill-opacity="0.35"/>
+        <text x="358" y="270" font-size="11" fill="#ffffff">▶ 9.4万</text>
+        <text x="602" y="270" text-anchor="end" font-size="11" fill="#ffffff">18:15</text>
+      </g>
+      <text x="348" y="302" font-size="13.5" font-weight="600" fill="#18191c">主流开源模型长文本推理成本实测对</text>
+      <text x="348" y="321" font-size="13.5" font-weight="600" fill="#18191c">比：不同预算怎么选最省钱？</text>
+      <text x="348" y="342" font-size="11.5" fill="#9499a0">UP 算力观察 · 9天前</text>
+    </g>
+
+    <!-- ================= 视频卡片 3（背景衬托） ================= -->
+    <g opacity="0.72">
+      <g clip-path="url(#thumb3Clip)">
+        <rect x="640" y="128" width="268" height="152" fill="url(#thumb3)"/>
+        <circle cx="774" cy="196" r="44" fill="#ffffff" fill-opacity="0.10"/>
+        <rect x="640" y="252" width="268" height="28" fill="#000000" fill-opacity="0.32"/>
+        <text x="652" y="270" font-size="11" fill="#ffffff">▶ 4.2万</text>
+        <text x="896" y="270" text-anchor="end" font-size="11" fill="#ffffff">14:22</text>
+      </g>
+      <text x="642" y="302" font-size="13.5" font-weight="600" fill="#18191c">周末逃离城市｜去山里露营手冲咖啡</text>
+      <text x="642" y="321" font-size="13.5" font-weight="600" fill="#18191c">发呆的一天 Vlog</text>
+      <text x="642" y="342" font-size="11.5" fill="#9499a0">UP 山野日常 · 5天前</text>
+    </g>
+
+    <!-- 第二排卡片剪影，增加真实页面层次 -->
+    <g opacity="0.45">
+      <rect x="52" y="372" width="268" height="88" rx="8" fill="#e9edf3"/>
+      <rect x="346" y="372" width="268" height="88" rx="8" fill="#e9edf3"/>
+      <rect x="640" y="372" width="268" height="88" rx="8" fill="#e9edf3"/>
+    </g>
+
+    <!-- ================= 600ms 悬停延迟进度胶囊 ================= -->
+    <g class="anim-delay">
+      <rect x="192" y="164" width="114" height="28" rx="14" fill="#18191c" fill-opacity="0.88"/>
+      <circle cx="209" cy="178" r="7" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2.2"/>
+      <circle class="anim-arc" cx="209" cy="178" r="7" fill="none" stroke="#00a1d6" stroke-width="2.2"
+              stroke-linecap="round" stroke-dasharray="44" stroke-dashoffset="44"
+              transform="rotate(-90 209 178)"/>
+      <text x="223" y="182" font-size="11" font-weight="500" fill="#ffffff">悬停 600ms</text>
+    </g>
+
+    <!-- ================= Bili Insight 真实风格悬浮预览卡片 ================= -->
+    <g class="anim-card">
+      <g filter="url(#cardShadow)">
+        <rect x="306" y="92" width="448" height="296" rx="10" fill="#ffffff" stroke="#e5e7eb" stroke-width="1"/>
+      </g>
+
+      <!-- 阶段 1：加载骨架（互动数据先出，模型结论等待中） -->
+      <g class="anim-skel">
+        <rect x="334" y="114" width="64" height="22" rx="4" fill="#e9edf3"/>
+        <text x="410" y="129" font-size="11.5" fill="#9499a0">正在读取字幕并生成结论...</text>
+        <rect x="334" y="150" width="388" height="14" rx="4" fill="url(#shimmerGrad)"/>
+        <rect x="334" y="172" width="316" height="14" rx="4" fill="url(#shimmerGrad)"/>
+        <rect x="334" y="202" width="360" height="12" rx="4" fill="url(#shimmerGrad)"/>
+        <rect x="334" y="224" width="340" height="12" rx="4" fill="url(#shimmerGrad)"/>
+        <rect x="334" y="246" width="290" height="12" rx="4" fill="url(#shimmerGrad)"/>
+      </g>
+
+      <!-- 阶段 2：完整 AI 结论区 -->
+      <g class="anim-verdict">
+        <!-- 顶部结论徽章与评分 -->
+        <rect x="334" y="112" width="54" height="23" rx="4" fill="#00b578"/>
+        <text x="361" y="127.5" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">值得看</text>
+        <text x="398" y="127.5" font-size="12.5" font-weight="500" fill="#9499a0">86 分</text>
+        <rect x="650" y="114" width="76" height="19" rx="9.5" fill="#eef9f4"/>
+        <text x="688" y="127" text-anchor="middle" font-size="10.5" fill="#00a870">人工 CC 字幕</text>
+
+        <!-- 一句话总结 -->
+        <text x="334" y="155" font-size="13" font-weight="500" fill="#18191c">从上下文衰减拐点到分层记忆检索都给了实测数据，做</text>
+        <text x="334" y="174" font-size="13" font-weight="500" fill="#18191c">Agent 开发值得完整看。</text>
+
+        <!-- 要点 1 -->
+        <rect x="334" y="191" width="44" height="19" rx="3" fill="#e6f6fc"/>
+        <text x="356" y="204.5" text-anchor="middle" font-size="11" font-weight="600" fill="#00a1d6">01:45</text>
+        <text x="386" y="204.5" font-size="12" fill="#61666d">实测 10 万 token 后注意力衰减拐点与原因</text>
+
+        <!-- 要点 2（光标悬停 + 点击高亮目标） -->
+        <rect class="anim-chip-bg" x="334" y="218" width="44" height="19" rx="3" fill="#e6f6fc"/>
+        <text class="anim-chip-txt" x="356" y="231.5" text-anchor="middle" font-size="11" font-weight="600" fill="#00a1d6">08:20</text>
+        <text x="386" y="231.5" font-size="12" fill="#18191c">三层记忆拆分方案与检索延迟实测对比</text>
+
+        <!-- 点击水波纹 -->
+        <circle class="anim-ripple" cx="356" cy="227.5" r="14" fill="none" stroke="#00a1d6" stroke-width="2.5"/>
+
+        <!-- 要点 3 -->
+        <rect x="334" y="245" width="44" height="19" rx="3" fill="#e6f6fc"/>
+        <text x="356" y="258.5" text-anchor="middle" font-size="11" font-weight="600" fill="#00a1d6">16:10</text>
+        <text x="386" y="258.5" font-size="12" fill="#61666d">工具返回值裁剪 4 条规则，省掉约 60% Token</text>
+
+        <!-- 四维辅助信号 -->
+        <g>
+          <rect x="334" y="278" width="96" height="22" rx="4" fill="#f4f5f7"/>
+          <text x="342" y="293" font-size="11" fill="#9499a0">密度</text>
+          <text x="369" y="293" font-size="11" fill="#61666d">高 · 干货</text>
+
+          <rect x="438" y="278" width="114" height="22" rx="4" fill="#f4f5f7"/>
+          <text x="446" y="293" font-size="11" fill="#9499a0">适合</text>
+          <text x="473" y="293" font-size="11" fill="#61666d">Agent 开发者</text>
+
+          <rect x="560" y="278" width="66" height="22" rx="4" fill="#f4f5f7"/>
+          <text x="568" y="293" font-size="11" fill="#9499a0">同质化</text>
+          <text x="606" y="293" font-size="11" fill="#61666d">低</text>
+
+          <rect x="634" y="278" width="98" height="22" rx="4" fill="#f4f5f7"/>
+          <text x="642" y="293" font-size="11" fill="#9499a0">成本</text>
+          <text x="669" y="293" font-size="11" fill="#61666d">约 12 分钟</text>
+        </g>
+      </g>
+
+      <!-- 分割线 + 底部互动数据（随卡片第一时间渲染） -->
+      <line x1="306" y1="316" x2="754" y2="316" stroke="#f1f2f3" stroke-width="1"/>
+      <g font-size="12">
+        <text x="334" y="342" fill="#777777">点赞 <tspan fill="#18191c" font-weight="500">2.8万</tspan></text>
+        <text x="442" y="342" fill="#777777">投币 <tspan fill="#18191c" font-weight="500">1.9万</tspan></text>
+        <text x="550" y="342" fill="#777777">收藏 <tspan fill="#18191c" font-weight="500">4.2万</tspan></text>
+
+        <text x="334" y="366" fill="#777777">分享 <tspan fill="#18191c" font-weight="500">5320</tspan></text>
+        <text x="442" y="366" fill="#777777">投稿 <tspan fill="#18191c" font-weight="500">3天前</tspan></text>
+        <text x="550" y="366" fill="#777777">时长 <tspan fill="#18191c" font-weight="500">28:46</tspan></text>
+      </g>
+    </g>
+
+    <!-- ================= 点击时间戳后的跳转反馈条 ================= -->
+    <g class="anim-toast">
+      <g filter="url(#toastShadow)">
+        <rect x="466" y="400" width="442" height="44" rx="10" fill="#18191c"/>
+      </g>
+      <circle cx="490" cy="422" r="10" fill="#00a1d6"/>
+      <polygon points="487,417 487,427 496,422" fill="#ffffff"/>
+      <text x="510" y="418" font-size="12" font-weight="600" fill="#ffffff">已直达 08:20 · 三层记忆拆分方案与检索延迟对比</text>
+      <!-- 迷你进度条 -->
+      <rect x="510" y="427" width="320" height="4" rx="2" fill="#ffffff" fill-opacity="0.20"/>
+      <rect class="anim-seekbar" x="510" y="427" width="28" height="4" rx="2" fill="#00a1d6"/>
+      <text x="892" y="432" text-anchor="end" font-size="10.5" fill="#9499a0">08:20 / 28:46</text>
+    </g>
+
+    <!-- ================= 矢量鼠标指针 ================= -->
+    <g class="anim-cursor" filter="url(#cursorShadow)">
+      <path d="M0,0 L0,19 L4.8,14.6 L8.6,22 L11.4,20.6 L7.6,13.2 L14,13.2 Z"
+            fill="#18191c" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
