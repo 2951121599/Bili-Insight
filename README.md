@@ -23,28 +23,33 @@ Bili Insight 是一个 [Chrome 插件](https://chrome.google.com/webstore/detail
 * 可选的词云与思维导图（词云默认关闭）
 * 视频没有字幕时，卡片会明确标注「无字幕 · 仅依据标题与简介推断」
 
-时间戳是这一版的重点：字幕每行会带上 `[mm:ss]` 一起交给模型，模型只在字幕里真的出现过的位置给出秒数，服务端再把超出时长的值夹回区间。如果当前就在这个视频的播放页，点时间戳是直接 seek 播放器；在列表页悬停则新标签打开 `?t=` 链接。
+时间戳是这一版的重点：字幕每行会带上 `[mm:ss]` 一起交给模型，模型只在字幕里真的出现过的位置给出秒数，服务端再把超出时长的值夹回区间。如果当前就在这个视频的播放页（含 `/video/BV...` 与 `/list/watchlater?bvid=...` 稍后再看播放页），点时间戳是直接 seek 播放器；在列表页悬停则新标签打开 `?t=` 链接。
+
+覆盖范围与防误触：除首页、动态、分区和推荐视频卡片外，也支持**稍后再看列表页**（`/watchlater/list`）、**顶栏「收藏 / 稍后再看」弹窗**以及收藏夹播放列表链接。默认鼠标悬停 **600ms** 才触发预览与模型请求（可在设置页 `0–5000ms` 自定义，保存后对已打开的 B 站标签页实时生效），划过列表页不会误触烧 Token。
 
 字幕来源也补全了：先看 `/x/web-interface/view`，不够再查 `/x/player/wbi/v2`（按 cid 取，分 P 跟当前 P）。候选按**人工中文 CC > AI 中文 > 其它语言**排序，AI 字幕会在卡片上标「AI 字幕 · 识别可能有错字」。超长字幕改成首 70% + 尾 30% 采样，长视频的结论段不会再被砍掉。
 
 ## 安装
 
-1. 打开 `chrome://extensions/`，开启右上角「开发者模式」，点「加载已解压的扩展程序」，选择本仓库的 `chrome-extension` 目录
-2. 点扩展图标，填三样东西：
+1. 从 [Releases](https://github.com/2951121599/Bili-Insight/releases/latest) 下载最新的 `bili-insight-*.zip` 并解压（或直接 clone 本仓库使用 `chrome-extension` 目录）
+2. 打开 `chrome://extensions/`，开启右上角「开发者模式」，点「加载已解压的扩展程序」，选择解压后的目录（里面直接能看到 `manifest.json`）
+3. 点扩展图标，配置以下选项：
 
-| 项 | 值 |
+| 项 | 默认值 / 说明 |
 | --- | --- |
 | API Key | 你的 DeepSeek Key，在 [platform.deepseek.com](https://platform.deepseek.com) 申请 |
 | 接口地址 | `https://api.deepseek.com` |
 | 模型 | `deepseek-flash` |
+| 悬停延迟（可选） | `600`（毫秒，范围 `0–5000`，保存后无需刷新页面即时生效） |
+| 显示词云（可选） | 默认关闭（开启后会占掉卡片首屏） |
 
-3. 点「测试连接」，看到「连接正常」就可以去 B 站了
+4. 点「保存」再点「测试连接」，看到「连接正常」就可以去 B 站了（360 等其他 Chromium 浏览器把目录里的 `manifest_360.json` 改名为 `manifest.json` 再加载）
 
 接口地址填任何 **OpenAI 兼容**网关都行（自建转发、其他厂商的兼容端点都可以），这就是 issue #6 / #7 / #9 想要的自定义 API Host。Key 只存在浏览器本地 `chrome.storage.sync`，不经过任何第三方服务器。
 
 ## 成本
 
-默认 `deepseek-flash`：1M 上下文，$0.15 / $0.60 每百万 token（输入 / 输出）。一条 20 分钟视频的字幕约 8k token，一次判断不到一分钱。悬停场景会显式关闭思考模式（`thinking: disabled`），否则默认 `effort=high` 的推理会让卡片等很久。
+默认 `deepseek-flash`：1M 上下文，$0.15 / $0.60 每百万 token（输入 / 输出）。一条 20 分钟视频的字幕约 8k token，一次判断不到一分钱。悬停场景会显式关闭思考模式（`thinking: disabled`），否则默认 `effort=high` 的推理会让卡片等很久。配合默认 `600ms` 悬停延迟（可调）、鼠标滑走自动取消在飞请求以及 7 天本地缓存，日常逛 B 站不会白烧 Token。
 
 ## 设计
 
@@ -107,10 +112,10 @@ node --test tests/js/*.js
 | --- | --- |
 | `tests/test_llm.py` | 提示词拼装、模型输出的脏数据收敛（分数越界 / points 非数组 / JSON 带围栏 / 缺一级标题）、要点时间戳的解析与夹取、超长字幕首尾采样、单次调用、错误路径 |
 | `tests/test_api.py` | 六个端点、relay 鉴权 401/503、坏请求 400、上游失败 502 |
-| `tests/test_manifest.py` | `host_permissions` 是否覆盖全部网络调用、声明的文件是否都存在且非空、两份 manifest 有没有漂移 |
-| `tests/js/test_bg_page.js` | 一次悬停只花一次调用、缓存命中/过期/版本失效、429 与 `Retry-After`、5xx 上限、滑走取消、字幕响应形状、`points` 的 `at` 归一化 |
+| `tests/test_manifest.py` | `host_permissions` 是否覆盖全部网络调用、声明的文件是否都存在且非空、两份 manifest 有没有漂移、设置页字段（含 `hover-delay`）是否接好 |
+| `tests/js/test_bg_page.js` | 一次悬停只花一次调用、缓存命中/过期/版本失效、429 与 `Retry-After`、5xx 上限、滑走取消、字幕地址白名单（CWE-918）与响应形状、`points` 的 `at` 归一化 |
 | `tests/js/test_biliapi.js` | 请求编排：一次悬停一条请求、同视频去重、A→B 时 abort、getVideo 失败后能重试；字幕来源择优（人工 CC > AI > 其它）、分 P 取 cid、player 接口失败回退、弹幕转字幕要忽略 |
-| `tests/js/test_content_dom.js` | 五个脚本按 manifest 顺序能加载、bvid 提取的各种边界、时长与时间戳显示、要点 HTML 转义、点时间戳时 seek 播放器 / 新标签打开 |
+| `tests/js/test_content_dom.js` | 脚本按 manifest 顺序加载、bvid 提取（常规/稍后再看/顶栏弹窗/参数边界）、预览卡片 `z-index` 层级、悬停延迟归一化与 `storage.onChanged` 实时同步、时长与时间戳显示、要点 HTML 转义、播放页（含稍后再看）原位 seek / 新标签打开 |
 
 `test_manifest.py` 看起来最不起眼，但它对应真实事故：MV3 里没声明 `host_permissions`，service worker 的 `fetch` 会被直接拦掉，而页面上毫无反应——插件「突然什么都不做」，却没有任何报错。
 
